@@ -114,6 +114,8 @@ namespace ImmLock
             app.window.Hide();
             app.Cleanup();
             app.handle = IntPtr.Zero;
+            // A running copy may own the default hotkeys. Keep its warning out of the screenshots.
+            app.toast.Visibility = Visibility.Collapsed;
             using (var screen = new Cover(settings, Mode.Preview, delegate { }))
             {
                 screen.ShowScreens(false);
@@ -143,6 +145,14 @@ namespace ImmLock
             var copy = Settings.Load();
             Require(copy.Verify(test) && !copy.Verify("different") && !File.ReadAllText(Settings.FileName).Contains(test), "password roundtrip");
             Require(copy.Keys.Length == 3 && KeyName(copy.Keys[0]) == "Ctrl + Alt + L", "hotkey format");
+            for (Key key = Key.F1; key <= Key.F12; key++)
+                Require(IsShortcutKey(key, ModifierKeys.None) && KeyName(KeyInterop.VirtualKeyFromKey(key)) == key.ToString(),
+                    "standalone shortcut " + key);
+            Require(IsShortcutKey(Key.F8, ModifierKeys.Shift) && IsShortcutKey(Key.L, ModifierKeys.Control | ModifierKeys.Alt) &&
+                IsShortcutKey(Key.D1, ModifierKeys.Alt), "modified shortcuts");
+            Require(!IsShortcutKey(Key.A, ModifierKeys.None) && !IsShortcutKey(Key.D0, ModifierKeys.Shift) &&
+                !IsShortcutKey(Key.F13, ModifierKeys.None) && !IsShortcutKey(Key.F8, ModifierKeys.Windows),
+                "unsupported shortcuts rejected");
             copy.Daily = true;
             Require(copy.IsDue(new DateTime(2026,12,25,18,0,10)) && !copy.IsDue(new DateTime(2026,12,26,18,0,10)), "weekday scheduling");
             Wallpaper.CheckFile(Path.GetFullPath("assets/lake.jpg"));

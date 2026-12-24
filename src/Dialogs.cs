@@ -106,10 +106,17 @@ namespace ImmLock
             Add(body, submit, 29, 183, 376, 44);
             time.Focus(); time.SelectAll();
         }
+        static bool IsShortcutKey(Key key, ModifierKeys mods)
+        {
+            if ((mods & ModifierKeys.Windows) != 0) return false;
+            if (key >= Key.F1 && key <= Key.F12) return true;
+            return (mods & (ModifierKeys.Control | ModifierKeys.Alt)) != 0 &&
+                ((key >= Key.A && key <= Key.Z) || (key >= Key.D0 && key <= Key.D9));
+        }
         void KeyDialog(int index)
         {
             var body = Dialog(KeyLabels[index] + "快捷键", 279);
-            Add(body, T("按下 Ctrl 或 Alt 加字母、数字、F1–F12，可搭配 Shift。", 13, "Soft"), 29, 65);
+            Add(body, T("F1–F12 可单独使用；字母和数字需搭配 Ctrl 或 Alt，可加 Shift。", 13, "Soft"), 29, 65);
             int value = s.Keys[index];
             var text = T(KeyName(value), 20, "Accent", true);
             text.HorizontalAlignment = HorizontalAlignment.Center;
@@ -122,10 +129,8 @@ namespace ImmLock
             {
                 var key = e.Key == Key.System ? e.SystemKey : e.Key;
                 var mods = Keyboard.Modifiers;
-                int vk = KeyInterop.VirtualKeyFromKey(key);
-                if ((mods & (ModifierKeys.Control | ModifierKeys.Alt)) == 0 || (mods & ModifierKeys.Windows) != 0 ||
-                    !(vk >= 65 && vk <= 90 || vk >= 48 && vk <= 57 || vk >= 112 && vk <= 123)) return;
-                value = ((int)mods << 8) | vk;
+                if (!IsShortcutKey(key, mods)) return;
+                value = ((int)mods << 8) | KeyInterop.VirtualKeyFromKey(key);
                 text.Text = KeyName(value); warning.Text = "";
             };
             Add(body, ActionButton("停用", delegate { s.Keys[index] = 0; Save(); Dismiss(); Go(4, false); }), 29, 205, 122, 44);
